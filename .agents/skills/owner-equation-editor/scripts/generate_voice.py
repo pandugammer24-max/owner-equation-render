@@ -133,8 +133,18 @@ def main() -> int:
     brand = load_brand()
     tts_cfg = brand.get("tts", {})
     voice = args.voice or tts_cfg.get("voice", "en-US-ChristopherNeural")
-    rate = args.rate or tts_cfg.get("rate", "+0%")
-    pitch = args.pitch or tts_cfg.get("pitch", "+0Hz")
+    rate = str(args.rate if args.rate is not None else tts_cfg.get("rate", "+0%")).strip()
+    if rate and not rate.endswith("%"):
+        try:
+            rate = f"{int(rate):+d}%"
+        except ValueError:
+            rate = "+0%"
+    pitch = str(args.pitch if args.pitch is not None else tts_cfg.get("pitch", "+0Hz")).strip()
+    if pitch and not pitch.lower().endswith("hz"):
+        try:
+            pitch = f"{int(pitch):+d}Hz"
+        except ValueError:
+            pitch = "+0Hz"
 
     out_mp3 = work_dir / "voiceover_tts.mp3"
     (work_dir / "script_spoken.txt").write_text(spoken_text, encoding="utf-8")
