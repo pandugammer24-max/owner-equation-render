@@ -139,7 +139,7 @@ jobs:
         working-directory: remotion
         run: |
           npx remotion render src/index.ts OwnerEquation /tmp/video_remotion.mp4 \
-            --codec=h264 --crf=18 --pixel-format=yuv420p --concurrency=2
+            --codec=h264 --crf=18 --pixel-format=yuv420p --concurrency=4
 
       - name: Mix voiceover + dark-ambient cinematic music (-14 LUFS master)
         run: python "${SCRIPTS}/master_audio.py" --episode "episodes/${EPISODE}"
