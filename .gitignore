@@ -1,0 +1,8 @@
+# Never commit heavy local episode media or generated videos to git.
+# Raw inputs and rendered outputs transfer via GitHub Releases & Actions Artifacts.
+episodes/*
+!episodes/_template/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

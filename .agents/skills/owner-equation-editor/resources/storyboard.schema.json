@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The Owner Equation Storyboard",
+  "type": "object",
+  "required": ["episode", "title", "duration_sec", "segments"],
+  "properties": {
+    "episode": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "duration_sec": { "type": "number", "exclusiveMinimum": 0 },
+    "pace_target_sec": {
+      "type": "object",
+      "properties": {
+        "min": { "type": "number" },
+        "max": { "type": "number" }
+      }
+    },
+    "music": {
+      "type": "object",
+      "properties": {
+        "track": { "type": ["string", "null"] },
+        "volume_db": { "type": "number" }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["time_sec", "title"],
+        "properties": {
+          "time_sec": { "type": "number", "minimum": 0 },
+          "title": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "start", "end", "type", "vo_text"],
+        "properties": {
+          "id": { "type": "string" },
+          "start": { "type": "number", "minimum": 0 },
+          "end": { "type": "number", "exclusiveMinimum": 0 },
+          "type": { "type": "string", "enum": ["broll", "image", "card"] },
+          "vo_text": { "type": "string" },
+          "source": { "type": ["string", "null"] },
+          "source_start": { "type": "number", "minimum": 0 },
+          "aspect_mode": {
+            "type": "string",
+            "enum": ["native", "blur_pillarbox"]
+          },
+          "motion": {
+            "type": "string",
+            "enum": ["none", "zoom_in", "zoom_out", "pan_up"]
+          },
+          "card": {
+            "type": "object",
+            "required": ["template", "headline"],
+            "properties": {
+              "template": {
+                "type": "string",
+                "enum": ["title", "stat", "chart", "quote", "list"]
+              },
+              "kicker": { "type": "string" },
+              "headline": { "type": "string" },
+              "subtext": { "type": "string" },
+              "value": { "type": "string" },
+              "delta": { "type": "string" },
+              "source_note": { "type": "string" },
+              "attribution": { "type": "string" },
+              "items": { "type": "array", "items": { "type": "string" } },
+              "chart_values": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["label", "value"],
+                  "properties": {
+                    "label": { "type": "string" },
+                    "value": { "type": "number" },
+                    "display": { "type": "string" },
+                    "color": { "type": "string", "enum": ["accent", "neutral", "positive", "negative"] }
+                  }
+                }
+              }
+            }
+          },
+          "sfx": {
+            "type": "object",
+            "properties": {
+              "cue": { "type": "string" },
+              "volume_db": { "type": "number" },
+              "offset_sec": { "type": "number" }
+            }
+          },
+          "pace_override": { "type": "boolean" },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

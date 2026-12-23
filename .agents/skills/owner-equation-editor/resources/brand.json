@@ -1,0 +1,171 @@
+{
+  "brand_name": "The Owner Equation",
+  "language": "en",
+  "style_preset": "clean_minimalist_finance",
+  "execution_mode": "github_actions",
+  "github": {
+    "repo": "pandugammer24-max/owner-equation-render",
+    "visibility": "public",
+    "release_tag_prefix": "ep-",
+    "prepare_workflow": "prepare.yml",
+    "render_workflow": "render.yml",
+    "artifact_retention_days": 14
+  },
+  "tts": {
+    "engine": "edge-tts",
+    "voice": "en-US-ChristopherNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz"
+  },
+  "image_style": {
+    "generator": "local_image_generator",
+    "preset": "sleek_3d_minimalist_conceptual",
+    "aspect_ratio": "16:9",
+    "prompt_suffix": "sleek 3D minimalist conceptual render, dark matte smoked glass and brushed gold accents (#D4A853), deep charcoal studio background (#0B0D10), soft rim lighting, clean geometric finance and ownership metaphor, generous negative space, ultra crisp octanerender look, zero text, no letters, no numbers, no logos, no watermarks"
+  },
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "codec": "libx264",
+    "pix_fmt": "yuv420p",
+    "crf": 18,
+    "preset": "medium",
+    "pace_min_sec": 3.0,
+    "pace_max_sec": 6.0,
+    "aspect_tolerance": 0.08,
+    "blur_pillarbox": {
+      "boxblur": "28:2",
+      "brightness": -0.18,
+      "saturation": 0.75
+    },
+    "transition": {
+      "style": "dissolve_slide",
+      "duration_sec": 0.25,
+      "slide_offset_px": 28
+    }
+  },
+  "audio": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "codec": "aac",
+    "bitrate": "192k",
+    "silence_trim": {
+      "highpass_hz": 80,
+      "threshold_db": -38,
+      "min_silence_sec": 0.55,
+      "keep_pad_sec": 0.18
+    },
+    "target_lufs": -14.0,
+    "target_true_peak_db": -1.0,
+    "target_lra": 11.0,
+    "music_default_volume_db": -18.0,
+    "sfx_default_volume_db": -10.0,
+    "ducking": {
+      "threshold": 0.025,
+      "ratio": 8,
+      "attack_ms": 25,
+      "release_ms": 380
+    }
+  },
+  "palette": {
+    "bg": "#0B0D10",
+    "surface": "#141820",
+    "border": "#262C36",
+    "grid_dot": "#1E2530",
+    "text_primary": "#F5F3EE",
+    "text_secondary": "#9AA3B2",
+    "accent": "#D4A853",
+    "accent_dim": "#6E5629",
+    "positive": "#5DA67F",
+    "negative": "#D1665A"
+  },
+  "grid": {
+    "enabled": true,
+    "dot_spacing": 48,
+    "dot_radius": 2
+  },
+  "fonts": {
+    "display": [
+      "assets/fonts/Inter-Bold.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+      "C:/Windows/Fonts/segoeuib.ttf",
+      "C:/Windows/Fonts/arialbd.ttf"
+    ],
+    "display_condensed": [
+      "assets/fonts/Inter-SemiBold.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+      "C:/Windows/Fonts/bahnschrift.ttf",
+      "C:/Windows/Fonts/segoeuib.ttf"
+    ],
+    "body": [
+      "assets/fonts/Inter-Regular.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      "C:/Windows/Fonts/segoeui.ttf",
+      "C:/Windows/Fonts/arial.ttf"
+    ],
+    "serif": [
+      "assets/fonts/SourceSerif4-Bold.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+      "C:/Windows/Fonts/georgiab.ttf"
+    ],
+    "mono": [
+      "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+      "C:/Windows/Fonts/consola.ttf"
+    ],
+    "ass_font_name": "Liberation Sans"
+  },
+  "layout": {
+    "safe_margin_x": 110,
+    "safe_margin_top": 90,
+    "caption_safe_bottom_px": 220
+  },
+  "captions": {
+    "font_size": 52,
+    "bold": true,
+    "primary_color_ass": "&H00EEF3F5",
+    "accent_color_ass": "&H0053A8D4",
+    "outline_color_ass": "&H00100D0B",
+    "back_color_ass": "&H88100D0B",
+    "outline": 3,
+    "shadow": 1,
+    "border_style": 1,
+    "alignment": 2,
+    "margin_l": 120,
+    "margin_r": 120,
+    "margin_v": 78,
+    "max_words_per_cue": 6,
+    "max_chars_per_line": 36,
+    "highlight_active_word": true
+  },
+  "whisper": {
+    "preferred_backend": "faster-whisper",
+    "model": "small.en",
+    "device": "cpu",
+    "compute_type": "int8"
+  },
+  "thumbnail": {
+    "width": 1280,
+    "height": 720,
+    "sample_count": 10,
+    "scrim_max_alpha": 238,
+    "headline_size": 92,
+    "kicker_size": 28
+  },
+  "qa": {
+    "duration_warn_sec": 0.5,
+    "duration_fail_sec": 1.5,
+    "lufs_pass_tol": 1.0,
+    "lufs_warn_tol": 2.0,
+    "true_peak_pass_max": -0.5,
+    "true_peak_warn_max": 0.0,
+    "black_min_sec": 1.5,
+    "freeze_min_sec": 2.0,
+    "srt_drift_tol_sec": 0.5
+  }
+}

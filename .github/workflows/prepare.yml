@@ -1,0 +1,150 @@
+name: Prepare Episode (Edge-TTS + Audio + Align + Probe)
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: "Episode slug (matches episodes/<slug>)"
+        required: true
+        type: string
+      release_tag:
+        description: "GitHub Release tag holding inputs.tar (default: ep-<episode>)"
+        required: false
+        type: string
+        default: ""
+      tts_voice:
+        description: "Edge-TTS voice when script.txt is used without voiceover.*"
+        required: false
+        type: string
+        default: "en-US-ChristopherNeural"
+      tts_rate:
+        description: "Edge-TTS speaking rate (e.g. +0%, +4%)"
+        required: false
+        type: string
+        default: "+0%"
+      skip_trim:
+        description: "Skip dead-air/breath trimming for supplied voiceover.*"
+        required: false
+        type: boolean
+        default: false
+      whisper_model:
+        description: "Whisper model fallback when raw voiceover.* has no matching SRT"
+        required: false
+        type: string
+        default: "small.en"
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      EPISODE: ${{ inputs.episode }}
+      RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+      TTS_VOICE: ${{ inputs.tts_voice }}
+      TTS_RATE: ${{ inputs.tts_rate }}
+      SKIP_TRIM: ${{ inputs.skip_trim }}
+      WHISPER_MODEL: ${{ inputs.whisper_model }}
+      SCRIPTS: .agents/skills/owner-equation-editor/scripts
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: vars
+        run: |
+          if [ -n "$RELEASE_TAG_INPUT" ]; then
+            TAG="$RELEASE_TAG_INPUT"
+          else
+            TAG="ep-${EPISODE}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Using release tag: ${TAG}"
+
+      - name: Install FFmpeg and editorial fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core
+          fc-cache -f >/dev/null 2>&1 || true
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: ".agents/skills/owner-equation-editor/requirements-prepare.txt"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r .agents/skills/owner-equation-editor/requirements-prepare.txt
+
+      - name: Download inputs.tar from episode Release
+        run: |
+          mkdir -p "episodes/${EPISODE}/inputs" "episodes/${EPISODE}/work" "episodes/${EPISODE}/outputs"
+          gh release download "${{ steps.vars.outputs.tag }}" --pattern "inputs.tar" --dir /tmp/in --clobber
+          tar -xf /tmp/in/inputs.tar -C "episodes/${EPISODE}/inputs"
+          ls -lh "episodes/${EPISODE}/inputs"
+
+      - name: Preflight check
+        run: python "${SCRIPTS}/preflight.py" --episode "episodes/${EPISODE}"
+
+      - name: Generate Edge-TTS voiceover (when no voiceover.* supplied)
+        id: tts
+        run: |
+          HAS_VO=$(find "episodes/${EPISODE}/inputs" -maxdepth 1 -type f \( -iname "voiceover.*" -o -iname "*.wav" -o -iname "*.mp3" -o -iname "*.m4a" -o -iname "*.flac" -o -iname "*.aac" \) | head -n 1)
+          if [ -n "$HAS_VO" ]; then
+            echo "Supplied voiceover detected: $HAS_VO — skipping Edge-TTS."
+            echo "used_tts=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No voiceover audio found — generating with Edge-TTS (${TTS_VOICE})..."
+            python "${SCRIPTS}/generate_voice.py" --episode "episodes/${EPISODE}" --voice "${TTS_VOICE}" --rate "${TTS_RATE}"
+            echo "used_tts=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare voiceover audio (48kHz clean WAV)
+        run: |
+          if [ "${{ steps.tts.outputs.used_tts }}" = "true" ]; then
+            python "${SCRIPTS}/prepare_audio.py" \
+              --episode "episodes/${EPISODE}" \
+              --input "episodes/${EPISODE}/work/voiceover_tts.mp3" \
+              --skip-trim
+          else
+            EXTRA=""
+            if [ "$SKIP_TRIM" = "true" ]; then
+              EXTRA="--skip-trim"
+            fi
+            python "${SCRIPTS}/prepare_audio.py" --episode "episodes/${EPISODE}" $EXTRA
+          fi
+
+      - name: Align transcript and generate ASS captions
+        run: |
+          python "${SCRIPTS}/align_transcript.py" --episode "episodes/${EPISODE}" --whisper-model "${WHISPER_MODEL}"
+
+      - name: Probe B-roll clips and images
+        run: python "${SCRIPTS}/probe_broll.py" --episode "episodes/${EPISODE}"
+
+      - name: Package prepared work state onto Release
+        run: |
+          FILES=(voiceover_clean.wav audio_prep_report.json transcript.json transcript.srt captions.ass media_manifest.json)
+          if [ -f "episodes/${EPISODE}/work/tts_transcript.json" ]; then
+            FILES+=(tts_transcript.json)
+          fi
+          tar -cf /tmp/prepared-work.tar -C "episodes/${EPISODE}/work" "${FILES[@]}"
+          gh release upload "${{ steps.vars.outputs.tag }}" /tmp/prepared-work.tar --clobber
+
+      - name: Upload lightweight prepare metadata artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepare-meta-${{ inputs.episode }}
+          retention-days: 14
+          path: |
+            episodes/${{ inputs.episode }}/work/audio_prep_report.json
+            episodes/${{ inputs.episode }}/work/transcript.json
+            episodes/${{ inputs.episode }}/work/transcript.srt
+            episodes/${{ inputs.episode }}/work/captions.ass
+            episodes/${{ inputs.episode }}/work/media_manifest.json
