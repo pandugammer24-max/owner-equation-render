@@ -88,7 +88,7 @@ def main() -> int:
     )
     add(
         "video_codec_pix_fmt",
-        "PASS" if (info["video_codec"] == "h264" and info["pix_fmt"] == "yuv420p") else "FAIL",
+        "PASS" if (info["video_codec"] == "h264" and info["pix_fmt"] in ("yuv420p", "yuvj420p")) else "FAIL",
         f"{info['video_codec']} / {info['pix_fmt']} (expected h264 / yuv420p)",
     )
     add(

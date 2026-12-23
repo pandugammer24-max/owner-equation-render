@@ -1,7 +1,7 @@
 {
   "brand_name": "The Owner Equation",
   "language": "en",
-  "style_preset": "remotion_cinema_fintech_v2",
+  "style_preset": "remotion_warm_paper_editorial_v3",
   "execution_mode": "github_actions_remotion",
   "github": {
     "repo": "pandugammer24-max/owner-equation-render",
@@ -69,16 +69,16 @@
     }
   },
   "palette": {
-    "bg": "#0B0D10",
-    "surface": "#141820",
-    "border": "#262C36",
-    "grid_dot": "#1E2530",
-    "text_primary": "#F5F3EE",
-    "text_secondary": "#9AA3B2",
-    "accent": "#D4A853",
-    "accent_dim": "#6E5629",
-    "positive": "#5DA67F",
-    "negative": "#D1665A"
+    "bg": "#F3EFE6",
+    "surface": "#E7E1D4",
+    "border": "#C8C0B1",
+    "grid_dot": "#C8C0B1",
+    "text_primary": "#161513",
+    "text_secondary": "#5C574F",
+    "accent": "#F2C94C",
+    "accent_dim": "#E8B931",
+    "positive": "#1E6B45",
+    "negative": "#B83227"
   },
   "grid": {
     "enabled": true,

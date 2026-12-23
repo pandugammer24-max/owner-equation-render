@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Sequence, useVideoConfig } from "remotion";
-import { loadFont as loadPoppins } from "@remotion/google-fonts/Poppins";
-import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
+import { loadFont as loadSerif } from "@remotion/google-fonts/LibreBaskerville";
+import { loadFont as loadSans } from "@remotion/google-fonts/DMSans";
 import { VideoProps } from "./types";
 import {
   BarChartScene,
@@ -11,17 +11,17 @@ import {
   StatCounterScene,
   TitleScene,
 } from "./components/Scenes";
-import { PillCaptions } from "./components/PillCaptions";
+import { DocCaptions } from "./components/PillCaptions";
 import { COLORS } from "./components/MotionBackground";
 
-const poppins = loadPoppins("normal", { weights: ["600", "700", "800"], subsets: ["latin"] });
-const inter = loadInter("normal", { weights: ["400", "500", "600", "700"], subsets: ["latin"] });
+const libre = loadSerif("normal", { weights: ["400", "700"], subsets: ["latin"] });
+const dmSans = loadSans("normal", { weights: ["500", "700", "800"], subsets: ["latin"] });
 
 export const OwnerEquationVideo: React.FC<VideoProps> = ({ storyboard, transcript }) => {
   const { fps } = useVideoConfig();
 
   return (
-    <AbsoluteFill style={{ backgroundColor: COLORS.bg }}>
+    <AbsoluteFill style={{ backgroundColor: COLORS.paper }}>
       {storyboard.segments.map((seg) => {
         const from = Math.round(seg.start * fps);
         const endFrame = Math.round(seg.end * fps);
@@ -34,50 +34,50 @@ export const OwnerEquationVideo: React.FC<VideoProps> = ({ storyboard, transcrip
                 <TitleScene
                   card={seg.card}
                   durationInFrames={dur}
-                  displayFont={poppins.fontFamily}
-                  bodyFont={inter.fontFamily}
+                  serifFont={libre.fontFamily}
+                  sansFont={dmSans.fontFamily}
                 />
               ) : seg.card.template === "stat" ? (
                 <StatCounterScene
                   card={seg.card}
                   durationInFrames={dur}
-                  displayFont={poppins.fontFamily}
-                  bodyFont={inter.fontFamily}
+                  serifFont={libre.fontFamily}
+                  sansFont={dmSans.fontFamily}
                 />
               ) : seg.card.template === "chart" ? (
                 <BarChartScene
                   card={seg.card}
                   durationInFrames={dur}
-                  displayFont={poppins.fontFamily}
-                  bodyFont={inter.fontFamily}
+                  serifFont={libre.fontFamily}
+                  sansFont={dmSans.fontFamily}
                 />
               ) : seg.card.template === "list" ? (
                 <ListScene
                   card={seg.card}
                   durationInFrames={dur}
-                  displayFont={poppins.fontFamily}
-                  bodyFont={inter.fontFamily}
+                  serifFont={libre.fontFamily}
+                  sansFont={dmSans.fontFamily}
                 />
               ) : (
                 <QuoteScene
                   card={seg.card}
                   durationInFrames={dur}
-                  displayFont={poppins.fontFamily}
-                  bodyFont={inter.fontFamily}
+                  serifFont={libre.fontFamily}
+                  sansFont={dmSans.fontFamily}
                 />
               )
             ) : (
-              <MediaScene seg={seg} durationInFrames={dur} bodyFont={inter.fontFamily} />
+              <MediaScene seg={seg} durationInFrames={dur} sansFont={dmSans.fontFamily} />
             )}
           </Sequence>
         );
       })}
 
-      {/* CapCut-style single-line glass pill captions — AUTO-HIDDEN on all cards */}
-      <PillCaptions
+      {/* Big readable 4-5 word documentary captions — auto-hidden on paper slides */}
+      <DocCaptions
         storyboard={storyboard}
         transcript={transcript}
-        fontFamily={poppins.fontFamily}
+        fontFamily={dmSans.fontFamily}
       />
     </AbsoluteFill>
   );

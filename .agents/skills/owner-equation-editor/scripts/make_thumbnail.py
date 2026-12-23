@@ -150,9 +150,9 @@ def main() -> int:
                 int(t_cfg.get("sample_count", 10)),
                 args.frame_time,
             )
-    bg_rgb = hex_to_rgb(pal["bg"])
-    accent_rgb = hex_to_rgb(pal["accent"])
-    white_rgb = hex_to_rgb(pal["text_primary"])
+    bg_rgb = hex_to_rgb(t_cfg.get("scrim_bg", "#141413"))
+    accent_rgb = hex_to_rgb(t_cfg.get("accent_color", "#F2C94C"))
+    white_rgb = hex_to_rgb(t_cfg.get("text_color", "#FFFFFF"))
 
     # Crop & shift source frame slightly right so text sits in dark left negative space.
     with Image.open(frame_path) as raw:

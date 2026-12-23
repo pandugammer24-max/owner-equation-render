@@ -4,15 +4,15 @@ import {
   Img,
   OffthreadVideo,
   interpolate,
-  spring,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
 import { CardData, Segment } from "../types";
-import { COLORS, MotionBackground } from "./MotionBackground";
+import { COLORS, PaperBackground } from "./MotionBackground";
 
-const EASE_OUT = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+const EASE_OUT_CUBIC = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+const EASE_OUT_QUART = (t: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 4);
 
 function parseAnimatedValue(raw: string): {
   prefix: string;
@@ -53,166 +53,145 @@ function formatAnimatedValue(
   return `${meta.prefix}${formattedInt}${decPart !== undefined ? `.${decPart}` : ""}${meta.suffix}`;
 }
 
-function useSceneFade(durationInFrames: number) {
+function useSlideFade(durationInFrames: number) {
   const frame = useCurrentFrame();
-  const fadeIn = interpolate(frame, [0, 9], [0, 1], {
+  const fadeIn = interpolate(frame, [0, 7], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
   const fadeOut = interpolate(
     frame,
-    [Math.max(0, durationInFrames - 8), durationInFrames],
+    [Math.max(0, durationInFrames - 6), durationInFrames],
     [1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
   return Math.min(fadeIn, fadeOut);
 }
 
-const KickerPill: React.FC<{ text?: string; fontFamily: string; frame: number; fps: number }> = ({
-  text,
-  fontFamily,
-  frame,
-  fps,
-}) => {
-  if (!text) return null;
-  const pop = spring({ frame, fps, config: { damping: 16, stiffness: 180 } });
-  return (
+// Magazine masthead hairline header (zero pill badge!).
+const MastheadBar: React.FC<{
+  section?: string;
+  sansFont: string;
+  accentColor?: string;
+}> = ({ section, sansFont, accentColor = COLORS.crimson }) => (
+  <div style={{ marginBottom: 46 }}>
     <div
       style={{
-        display: "inline-flex",
+        display: "flex",
+        justifyContent: "space-between",
         alignItems: "center",
-        gap: 12,
-        padding: "10px 22px",
-        borderRadius: 999,
-        backgroundColor: COLORS.accentSoft,
-        border: `1px solid ${COLORS.accentBorder}`,
-        marginBottom: 34,
-        opacity: Math.min(1, pop),
-        transform: `translateY(${interpolate(pop, [0, 1], [16, 0])}px) scale(${interpolate(pop, [0, 1], [0.92, 1])})`,
+        paddingBottom: 14,
+        borderBottom: `2px solid ${COLORS.ruleStrong}`,
       }}
     >
-      <div
-        style={{
-          width: 9,
-          height: 9,
-          borderRadius: 999,
-          backgroundColor: COLORS.accent,
-          boxShadow: `0 0 12px ${COLORS.accent}`,
-        }}
-      />
       <span
         style={{
-          fontFamily,
-          fontSize: 22,
+          fontFamily: sansFont,
+          fontSize: 20,
           fontWeight: 700,
-          letterSpacing: "0.12em",
+          letterSpacing: "0.14em",
           textTransform: "uppercase",
-          color: COLORS.accent,
+          color: COLORS.ink,
         }}
       >
-        {text}
+        The Owner Equation
       </span>
+      {section ? (
+        <span
+          style={{
+            fontFamily: sansFont,
+            fontSize: 20,
+            fontWeight: 800,
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+            color: accentColor,
+          }}
+        >
+          {section}
+        </span>
+      ) : null}
     </div>
-  );
-};
+  </div>
+);
 
 export const TitleScene: React.FC<{
   card: CardData;
   durationInFrames: number;
-  displayFont: string;
-  bodyFont: string;
-}> = ({ card, durationInFrames, displayFont, bodyFont }) => {
+  serifFont: string;
+  sansFont: string;
+}> = ({ card, durationInFrames, serifFont, sansFont }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(durationInFrames);
-  const words = card.headline.split(" ");
-  const lineWidth = interpolate(frame, [10, 34], [0, 180], {
+  const opacity = useSlideFade(durationInFrames);
+
+  const headProg = interpolate(frame, [2, 24], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
-    easing: EASE_OUT,
+    easing: EASE_OUT_QUART,
   });
-  const subOpacity = interpolate(frame, [18, 36], [0, 1], {
+  const markerW = interpolate(frame, [16, 40], [0, 260], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
+    easing: EASE_OUT_CUBIC,
   });
-  const subY = interpolate(frame, [18, 36], [18, 0], {
+  const subProg = interpolate(frame, [18, 34], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
-    easing: EASE_OUT,
+    easing: EASE_OUT_CUBIC,
   });
 
   return (
     <AbsoluteFill style={{ opacity }}>
-      <MotionBackground variant="warm" />
-      <AbsoluteFill
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          padding: "0 140px",
-          textAlign: "center",
-        }}
-      >
-        <KickerPill text={card.kicker} fontFamily={bodyFont} frame={frame} fps={fps} />
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            gap: "0 24px",
-            maxWidth: 1460,
-          }}
-        >
-          {words.map((w, i) => {
-            const p = spring({
-              frame: Math.max(0, frame - 3 - i * 4),
-              fps,
-              config: { damping: 16, stiffness: 145 },
-            });
-            return (
-              <span
-                key={`${w}-${i}`}
-                style={{
-                  fontFamily: displayFont,
-                  fontSize: words.length > 5 ? 82 : 102,
-                  fontWeight: 800,
-                  lineHeight: 1.08,
-                  letterSpacing: "-0.03em",
-                  color: COLORS.textPrimary,
-                  opacity: Math.min(1, p),
-                  transform: `translateY(${interpolate(p, [0, 1], [34, 0])}px)`,
-                  display: "inline-block",
-                }}
-              >
-                {w}
-              </span>
-            );
-          })}
-        </div>
-        <div
-          style={{
-            width: lineWidth,
-            height: 5,
-            borderRadius: 999,
-            background: `linear-gradient(90deg, ${COLORS.accent}, #FFE19C)`,
-            marginTop: 38,
-            boxShadow: `0 0 24px rgba(245,196,81,0.4)`,
-          }}
-        />
-        {card.subtext ? (
+      <PaperBackground />
+      <AbsoluteFill style={{ padding: "82px 128px 92px", justifyContent: "space-between" }}>
+        <MastheadBar section={card.kicker} sansFont={sansFont} />
+
+        {/* Asymmetric left-aligned magazine opener */}
+        <div style={{ maxWidth: 1460 }}>
+          <div style={{ overflow: "hidden", paddingBottom: 20 }}>
+            <div
+              style={{
+                fontFamily: serifFont,
+                fontSize: card.headline.length > 26 ? 88 : 108,
+                fontWeight: 700,
+                lineHeight: 1.06,
+                letterSpacing: "-0.025em",
+                color: COLORS.ink,
+                transform: `translateY(${interpolate(headProg, [0, 1], [110, 0])}px)`,
+              }}
+            >
+              {card.headline}
+            </div>
+          </div>
+
+          {/* Flat yellow editorial highlighter underline swipe (ZERO neon glow) */}
           <div
             style={{
-              fontFamily: bodyFont,
-              fontSize: 34,
-              fontWeight: 500,
-              color: COLORS.textSecondary,
-              marginTop: 30,
-              opacity: subOpacity,
-              transform: `translateY(${subY}px)`,
+              width: markerW,
+              height: 12,
+              backgroundColor: COLORS.markerSoft,
+              marginTop: 22,
             }}
-          >
-            {card.subtext}
-          </div>
-        ) : null}
+          />
+
+          {card.subtext ? (
+            <div
+              style={{
+                fontFamily: sansFont,
+                fontSize: 38,
+                fontWeight: 500,
+                color: COLORS.inkMuted,
+                marginTop: 32,
+                opacity: subProg,
+                transform: `translateY(${interpolate(subProg, [0, 1], [16, 0])}px)`,
+              }}
+            >
+              {card.subtext}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Crisp flat ink footer bar */}
+        <div style={{ height: 6, width: "100%", backgroundColor: COLORS.ruleStrong }} />
       </AbsoluteFill>
     </AbsoluteFill>
   );
@@ -221,150 +200,135 @@ export const TitleScene: React.FC<{
 export const StatCounterScene: React.FC<{
   card: CardData;
   durationInFrames: number;
-  displayFont: string;
-  bodyFont: string;
-}> = ({ card, durationInFrames, displayFont, bodyFont }) => {
+  serifFont: string;
+  sansFont: string;
+}> = ({ card, durationInFrames, serifFont, sansFont }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(durationInFrames);
+  const opacity = useSlideFade(durationInFrames);
   const rawVal = card.value || card.headline;
   const parsed = parseAnimatedValue(rawVal);
 
-  const countFrames = Math.min(48, Math.max(20, Math.round(durationInFrames * 0.48)));
+  const countFrames = Math.min(44, Math.max(18, Math.round(durationInFrames * 0.45)));
   const progress = interpolate(frame, [4, countFrames], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
-    easing: EASE_OUT,
+    easing: EASE_OUT_CUBIC,
   });
   const heroText = parsed.isNumeric
     ? formatAnimatedValue(parsed.target * progress, parsed)
     : rawVal;
 
   const isNeg = rawVal.trim().startsWith("-") || (card.delta || "").trim().startsWith("-");
-  const heroColor = isNeg ? COLORS.negative : COLORS.accent;
-  const heroPop = spring({ frame, fps, config: { damping: 14, stiffness: 150 } });
-  const deltaPop = spring({ frame: Math.max(0, frame - 18), fps, config: { damping: 14, stiffness: 180 } });
-  const barW = interpolate(frame, [6, countFrames + 6], [0, 100], {
+  const isPos = rawVal.trim().startsWith("+") || card.kicker?.toUpperCase().includes("RETURN");
+  const accent = isNeg ? COLORS.crimson : isPos ? COLORS.forest : COLORS.ink;
+
+  const barPct = interpolate(frame, [6, countFrames + 6], [0, 100], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
-    easing: EASE_OUT,
+    easing: EASE_OUT_CUBIC,
+  });
+  const labelProg = interpolate(frame, [10, 26], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: EASE_OUT_CUBIC,
   });
 
   return (
     <AbsoluteFill style={{ opacity }}>
-      <MotionBackground variant={isNeg ? "cool" : "default"} />
-      <AbsoluteFill
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          padding: "0 140px",
-          textAlign: "center",
-        }}
-      >
-        <div
-          style={{
-            backgroundColor: COLORS.surface,
-            border: `1px solid ${COLORS.border}`,
-            borderRadius: 34,
-            padding: "68px 104px",
-            boxShadow: "0 36px 90px rgba(0,0,0,0.5)",
-            backdropFilter: "blur(14px)",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            minWidth: 920,
-            transform: `scale(${interpolate(heroPop, [0, 1], [0.93, 1])})`,
-          }}
-        >
-          <KickerPill text={card.kicker} fontFamily={bodyFont} frame={frame} fps={fps} />
+      <PaperBackground />
+      <AbsoluteFill style={{ padding: "82px 128px 86px", justifyContent: "space-between" }}>
+        <MastheadBar
+          section={card.kicker}
+          sansFont={sansFont}
+          accentColor={isNeg ? COLORS.crimson : COLORS.inkMuted}
+        />
+
+        {/* Open full-frame WSJ / Economist print figure — NO BOX, NO GLOW */}
+        <div style={{ maxWidth: 1520 }}>
           <div
             style={{
-              fontFamily: displayFont,
-              fontSize: heroText.length > 10 ? 112 : 156,
+              fontFamily: sansFont,
+              fontSize: heroText.length > 10 ? 142 : 198,
               fontWeight: 800,
-              letterSpacing: "-0.04em",
-              lineHeight: 1.0,
+              letterSpacing: "-0.045em",
+              lineHeight: 0.96,
               fontVariantNumeric: "tabular-nums",
-              color: heroColor,
-              textShadow: isNeg
-                ? "0 0 42px rgba(248,113,113,0.28)"
-                : "0 0 42px rgba(245,196,81,0.28)",
+              color: accent,
             }}
           >
             {heroText}
           </div>
-          {/* Animated accent progress bar */}
+
+          {/* Sharp flat print rule progress bar */}
           <div
             style={{
-              width: 440,
-              height: 6,
-              borderRadius: 999,
-              backgroundColor: "rgba(255,255,255,0.08)",
-              marginTop: 34,
+              width: "100%",
+              maxWidth: 780,
+              height: 8,
+              backgroundColor: COLORS.paperAlt,
+              marginTop: 42,
               overflow: "hidden",
             }}
           >
             <div
               style={{
-                width: `${barW}%`,
+                width: `${barPct}%`,
                 height: "100%",
-                borderRadius: 999,
-                backgroundColor: heroColor,
+                backgroundColor: isNeg ? COLORS.crimson : isPos ? COLORS.forest : COLORS.markerSoft,
               }}
             />
           </div>
+
           {card.value ? (
             <div
               style={{
-                fontFamily: bodyFont,
-                fontSize: 40,
-                fontWeight: 600,
-                color: COLORS.textPrimary,
-                marginTop: 30,
-                opacity: interpolate(frame, [10, 26], [0, 1], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                }),
+                fontFamily: serifFont,
+                fontSize: 54,
+                fontWeight: 700,
+                color: COLORS.ink,
+                marginTop: 34,
+                opacity: labelProg,
+                transform: `translateY(${interpolate(labelProg, [0, 1], [16, 0])}px)`,
               }}
             >
               {card.headline}
             </div>
           ) : null}
+
           {card.delta ? (
             <div
               style={{
-                marginTop: 26,
-                padding: "10px 26px",
-                borderRadius: 999,
-                backgroundColor: isNeg ? COLORS.negativeSoft : COLORS.positiveSoft,
-                border: `1px solid ${isNeg ? "rgba(248,113,113,0.38)" : "rgba(74,222,128,0.38)"}`,
-                color: isNeg ? COLORS.negative : COLORS.positive,
-                fontFamily: bodyFont,
+                display: "inline-block",
+                marginTop: 28,
+                padding: "10px 22px",
+                backgroundColor: isNeg ? COLORS.crimson : COLORS.forest,
+                color: COLORS.paper,
+                fontFamily: sansFont,
                 fontSize: 26,
                 fontWeight: 700,
-                opacity: Math.min(1, deltaPop),
-                transform: `scale(${interpolate(deltaPop, [0, 1], [0.85, 1])})`,
-              }}
-            >
-              {card.delta}
-            </div>
-          ) : null}
-          {card.source_note ? (
-            <div
-              style={{
-                marginTop: 26,
-                fontFamily: bodyFont,
-                fontSize: 22,
-                color: COLORS.textSecondary,
-                opacity: interpolate(frame, [20, 36], [0, 0.85], {
+                letterSpacing: "0.02em",
+                opacity: interpolate(frame, [16, 30], [0, 1], {
                   extrapolateLeft: "clamp",
                   extrapolateRight: "clamp",
                 }),
               }}
             >
-              {card.source_note}
+              {card.delta}
             </div>
           ) : null}
+        </div>
+
+        <div
+          style={{
+            borderTop: `1px solid ${COLORS.rule}`,
+            paddingTop: 18,
+            fontFamily: sansFont,
+            fontSize: 22,
+            color: COLORS.inkMuted,
+            minHeight: 34,
+          }}
+        >
+          {card.source_note || "The Owner Equation · Illustrative breakdown"}
         </div>
       </AbsoluteFill>
     </AbsoluteFill>
@@ -374,78 +338,75 @@ export const StatCounterScene: React.FC<{
 export const BarChartScene: React.FC<{
   card: CardData;
   durationInFrames: number;
-  displayFont: string;
-  bodyFont: string;
-}> = ({ card, durationInFrames, displayFont, bodyFont }) => {
+  serifFont: string;
+  sansFont: string;
+}> = ({ card, durationInFrames, serifFont, sansFont }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(durationInFrames);
+  const opacity = useSlideFade(durationInFrames);
   const values = card.chart_values || [];
   const maxAbs = Math.max(...values.map((v) => Math.abs(v.value)), 1);
-  const panelPop = spring({ frame, fps, config: { damping: 16, stiffness: 140 } });
 
   const colorMap: Record<string, string> = {
-    accent: COLORS.accent,
-    neutral: COLORS.neutralBar,
-    positive: COLORS.positive,
-    negative: COLORS.negative,
+    accent: COLORS.ink,
+    neutral: COLORS.barNeutral,
+    positive: COLORS.forest,
+    negative: COLORS.crimson,
   };
 
   return (
     <AbsoluteFill style={{ opacity }}>
-      <MotionBackground variant="cool" />
-      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", padding: "0 130px" }}>
-        <div
-          style={{
-            width: "100%",
-            maxWidth: 1560,
-            backgroundColor: COLORS.surface,
-            border: `1px solid ${COLORS.border}`,
-            borderRadius: 34,
-            padding: "62px 76px",
-            boxShadow: "0 36px 90px rgba(0,0,0,0.52)",
-            backdropFilter: "blur(14px)",
-            transform: `translateY(${interpolate(panelPop, [0, 1], [28, 0])}px) scale(${interpolate(panelPop, [0, 1], [0.96, 1])})`,
-          }}
-        >
-          <KickerPill text={card.kicker} fontFamily={bodyFont} frame={frame} fps={fps} />
+      <PaperBackground />
+      <AbsoluteFill style={{ padding: "82px 128px 84px", justifyContent: "space-between" }}>
+        <div>
+          <MastheadBar section={card.kicker} sansFont={sansFont} accentColor={COLORS.inkMuted} />
           <div
             style={{
-              fontFamily: displayFont,
+              fontFamily: serifFont,
               fontSize: 64,
-              fontWeight: 800,
-              letterSpacing: "-0.03em",
-              color: COLORS.textPrimary,
-              marginBottom: 52,
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
+              color: COLORS.ink,
+              marginBottom: 14,
             }}
           >
             {card.headline}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 38 }}>
+          {card.source_note ? (
+            <div style={{ fontFamily: sansFont, fontSize: 26, color: COLORS.inkMuted }}>
+              {card.source_note}
+            </div>
+          ) : null}
+        </div>
+
+        {/* True FT / WSJ axis-based flat print bar chart — ZERO rounded SaaS boxes */}
+        <div style={{ position: "relative", paddingLeft: 0, marginTop: 24, marginBottom: 24 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 48 }}>
             {values.map((item, idx) => {
-              const barColor = colorMap[item.color || "accent"] || COLORS.accent;
-              const startF = 10 + idx * 10;
+              const barColor = colorMap[item.color || "accent"] || COLORS.ink;
+              const startF = 8 + idx * 10;
               const anim = interpolate(frame, [startF, startF + 38], [0, 1], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",
-                easing: EASE_OUT,
+                easing: EASE_OUT_CUBIC,
               });
               const targetPct = Math.max(4, (Math.abs(item.value) / maxAbs) * 100);
               const dispParsed = parseAnimatedValue(item.display || String(item.value));
               const liveLabel = dispParsed.isNumeric
                 ? formatAnimatedValue(dispParsed.target * anim, dispParsed)
                 : item.display || String(item.value);
-              const isWinner = item.color === "positive";
 
               return (
-                <div key={`${item.label}-${idx}`} style={{ display: "flex", alignItems: "center", gap: 32 }}>
+                <div
+                  key={`${item.label}-${idx}`}
+                  style={{ display: "flex", alignItems: "center", gap: 32 }}
+                >
                   <div
                     style={{
                       width: 340,
-                      fontFamily: bodyFont,
+                      fontFamily: sansFont,
                       fontSize: 34,
-                      fontWeight: 600,
-                      color: isWinner ? COLORS.textPrimary : COLORS.textSecondary,
+                      fontWeight: 700,
+                      color: item.color === "neutral" ? COLORS.inkMuted : COLORS.ink,
                       flexShrink: 0,
                     }}
                   >
@@ -454,36 +415,37 @@ export const BarChartScene: React.FC<{
                   <div
                     style={{
                       flex: 1,
-                      height: 68,
-                      borderRadius: 16,
-                      backgroundColor: "rgba(255,255,255,0.055)",
-                      overflow: "hidden",
+                      height: 82,
+                      borderLeft: `3px solid ${COLORS.ruleStrong}`,
+                      backgroundColor: COLORS.paperAlt,
                       position: "relative",
                     }}
                   >
+                    {/* Subtle print tick marks */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        left: "50%",
+                        top: 0,
+                        bottom: 0,
+                        width: 1,
+                        backgroundColor: COLORS.rule,
+                      }}
+                    />
                     <div
                       style={{
                         width: `${targetPct * anim}%`,
                         height: "100%",
-                        borderRadius: 16,
-                        background: isWinner
-                          ? `linear-gradient(90deg, #22C55E, ${COLORS.positive})`
-                          : item.color === "accent"
-                            ? `linear-gradient(90deg, #D99B26, ${COLORS.accent})`
-                            : "linear-gradient(90deg, #475569, #64748B)",
-                        boxShadow: isWinner
-                          ? "0 0 32px rgba(74,222,128,0.35)"
-                          : item.color === "accent"
-                            ? "0 0 26px rgba(245,196,81,0.28)"
-                            : "none",
+                        backgroundColor: barColor,
+                        position: "relative",
                       }}
                     />
                   </div>
                   <div
                     style={{
                       width: 210,
-                      fontFamily: displayFont,
-                      fontSize: 48,
+                      fontFamily: sansFont,
+                      fontSize: 52,
                       fontWeight: 800,
                       fontVariantNumeric: "tabular-nums",
                       color: barColor,
@@ -497,22 +459,21 @@ export const BarChartScene: React.FC<{
               );
             })}
           </div>
-          {card.source_note ? (
-            <div
-              style={{
-                marginTop: 42,
-                fontFamily: bodyFont,
-                fontSize: 22,
-                color: COLORS.textSecondary,
-                opacity: interpolate(frame, [26, 42], [0, 0.8], {
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                }),
-              }}
-            >
-              {card.source_note}
-            </div>
-          ) : null}
+        </div>
+
+        <div
+          style={{
+            borderTop: `1px solid ${COLORS.rule}`,
+            paddingTop: 18,
+            display: "flex",
+            justifyContent: "space-between",
+            fontFamily: sansFont,
+            fontSize: 22,
+            color: COLORS.inkMuted,
+          }}
+        >
+          <span>Source: Hypothetical illustrative math</span>
+          <span>THE OWNER EQUATION</span>
         </div>
       </AbsoluteFill>
     </AbsoluteFill>
@@ -522,80 +483,73 @@ export const BarChartScene: React.FC<{
 export const ListScene: React.FC<{
   card: CardData;
   durationInFrames: number;
-  displayFont: string;
-  bodyFont: string;
-}> = ({ card, durationInFrames, displayFont, bodyFont }) => {
+  serifFont: string;
+  sansFont: string;
+}> = ({ card, durationInFrames, serifFont, sansFont }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(durationInFrames);
+  const opacity = useSlideFade(durationInFrames);
   const items = (card.items || []).slice(0, 4);
 
   return (
     <AbsoluteFill style={{ opacity }}>
-      <MotionBackground />
-      <AbsoluteFill style={{ justifyContent: "center", padding: "0 160px" }}>
-        <div style={{ maxWidth: 1480, margin: "0 auto", width: "100%" }}>
-          <KickerPill text={card.kicker} fontFamily={bodyFont} frame={frame} fps={fps} />
+      <PaperBackground />
+      <AbsoluteFill style={{ padding: "82px 128px 86px", justifyContent: "space-between" }}>
+        <div>
+          <MastheadBar section={card.kicker} sansFont={sansFont} />
           <div
             style={{
-              fontFamily: displayFont,
-              fontSize: 70,
-              fontWeight: 800,
-              letterSpacing: "-0.03em",
-              color: COLORS.textPrimary,
-              marginBottom: 46,
+              fontFamily: serifFont,
+              fontSize: 78,
+              fontWeight: 700,
+              letterSpacing: "-0.025em",
+              color: COLORS.ink,
+              marginBottom: 42,
             }}
           >
             {card.headline}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+
+          {/* Pure editorial hairline-divided rows — ZERO boxes, ZERO rounded squares */}
+          <div style={{ borderTop: `3px solid ${COLORS.ruleStrong}` }}>
             {items.map((text, idx) => {
-              const p = spring({
-                frame: Math.max(0, frame - 8 - idx * 12),
-                fps,
-                config: { damping: 15, stiffness: 150 },
+              const p = interpolate(frame, [8 + idx * 10, 24 + idx * 10], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+                easing: EASE_OUT_QUART,
               });
               return (
                 <div
                   key={`${text}-${idx}`}
                   style={{
                     display: "flex",
-                    alignItems: "center",
-                    gap: 30,
-                    padding: "28px 36px",
-                    borderRadius: 22,
-                    backgroundColor: COLORS.surface,
-                    border: `1px solid ${COLORS.border}`,
-                    boxShadow: "0 18px 42px rgba(0,0,0,0.38)",
-                    opacity: Math.min(1, p),
-                    transform: `translateX(${interpolate(p, [0, 1], [-40, 0])}px)`,
+                    alignItems: "baseline",
+                    gap: 48,
+                    padding: "40px 0",
+                    borderBottom: `1px solid ${COLORS.rule}`,
+                    overflow: "hidden",
+                    opacity: p,
+                    transform: `translateY(${interpolate(p, [0, 1], [24, 0])}px)`,
                   }}
                 >
                   <div
                     style={{
-                      width: 60,
-                      height: 60,
-                      borderRadius: 16,
-                      backgroundColor: COLORS.accentSoft,
-                      border: `1px solid ${COLORS.accentBorder}`,
-                      display: "flex",
-                      justifyContent: "center",
-                      alignItems: "center",
-                      fontFamily: displayFont,
-                      fontSize: 28,
-                      fontWeight: 800,
-                      color: COLORS.accent,
+                      fontFamily: serifFont,
+                      fontSize: 54,
+                      fontWeight: 700,
+                      color: COLORS.crimson,
+                      width: 96,
                       flexShrink: 0,
                     }}
                   >
-                    {`0${idx + 1}`}
+                    {`0${idx + 1}.`}
                   </div>
                   <div
                     style={{
-                      fontFamily: bodyFont,
-                      fontSize: 38,
-                      fontWeight: 600,
-                      color: COLORS.textPrimary,
+                      fontFamily: sansFont,
+                      fontSize: 48,
+                      fontWeight: 700,
+                      letterSpacing: "-0.015em",
+                      color: COLORS.ink,
                     }}
                   >
                     {text}
@@ -605,6 +559,8 @@ export const ListScene: React.FC<{
             })}
           </div>
         </div>
+
+        <div style={{ height: 4, width: 120, backgroundColor: COLORS.markerSoft }} />
       </AbsoluteFill>
     </AbsoluteFill>
   );
@@ -613,98 +569,80 @@ export const ListScene: React.FC<{
 export const QuoteScene: React.FC<{
   card: CardData;
   durationInFrames: number;
-  displayFont: string;
-  bodyFont: string;
-}> = ({ card, durationInFrames, displayFont, bodyFont }) => {
+  serifFont: string;
+  sansFont: string;
+}> = ({ card, durationInFrames, serifFont, sansFont }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const opacity = useSceneFade(durationInFrames);
+  const opacity = useSlideFade(durationInFrames);
   const words = card.headline.split(" ");
   const revealSpan = Math.min(durationInFrames * 0.55, words.length * 6);
   const step = revealSpan / Math.max(1, words.length);
-  const attrPop = spring({
-    frame: Math.max(0, frame - Math.round(revealSpan)),
-    fps,
-    config: { damping: 16, stiffness: 150 },
+  const attrProg = interpolate(frame, [revealSpan, revealSpan + 14], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: EASE_OUT_CUBIC,
   });
 
   return (
     <AbsoluteFill style={{ opacity }}>
-      <MotionBackground variant="warm" />
-      <AbsoluteFill
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          padding: "0 170px",
-          textAlign: "center",
-        }}
-      >
+      <PaperBackground variant="alt" />
+      <AbsoluteFill style={{ padding: "82px 136px 96px", justifyContent: "space-between" }}>
+        <MastheadBar section="PRINCIPLE" sansFont={sansFont} accentColor={COLORS.inkMuted} />
+
+        {/* Classic NYT / Economist left-ruled editorial pull quote */}
         <div
           style={{
-            fontFamily: displayFont,
-            fontSize: 150,
-            fontWeight: 800,
-            lineHeight: 0.5,
-            color: COLORS.accent,
-            opacity: 0.55,
-            marginBottom: 24,
+            borderLeft: `8px solid ${COLORS.crimson}`,
+            paddingLeft: 62,
+            maxWidth: 1460,
           }}
         >
-          “
-        </div>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            gap: "0 20px",
-            maxWidth: 1420,
-          }}
-        >
-          {words.map((w, i) => {
-            const wStart = 4 + i * step;
-            const prog = interpolate(frame, [wStart, wStart + 10], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-              easing: EASE_OUT,
-            });
-            return (
-              <span
-                key={`${w}-${i}`}
-                style={{
-                  fontFamily: displayFont,
-                  fontSize: words.length > 9 ? 62 : 76,
-                  fontWeight: 700,
-                  lineHeight: 1.24,
-                  letterSpacing: "-0.025em",
-                  color: COLORS.textPrimary,
-                  opacity: interpolate(prog, [0, 1], [0.14, 1]),
-                  transform: `translateY(${interpolate(prog, [0, 1], [14, 0])}px)`,
-                  display: "inline-block",
-                }}
-              >
-                {w}
-              </span>
-            );
-          })}
-        </div>
-        {card.attribution ? (
-          <div
-            style={{
-              marginTop: 52,
-              fontFamily: bodyFont,
-              fontSize: 24,
-              fontWeight: 700,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: COLORS.accent,
-              opacity: Math.min(1, attrPop),
-              transform: `translateY(${interpolate(attrPop, [0, 1], [14, 0])}px)`,
-            }}
-          >
-            — {card.attribution}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0 20px" }}>
+            {words.map((w, i) => {
+              const wStart = 4 + i * step;
+              const prog = interpolate(frame, [wStart, wStart + 10], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+                easing: EASE_OUT_CUBIC,
+              });
+              return (
+                <span
+                  key={`${w}-${i}`}
+                  style={{
+                    fontFamily: serifFont,
+                    fontSize: words.length > 9 ? 62 : 76,
+                    fontWeight: 700,
+                    lineHeight: 1.24,
+                    letterSpacing: "-0.02em",
+                    color: COLORS.ink,
+                    opacity: interpolate(prog, [0, 1], [0.14, 1]),
+                    display: "inline-block",
+                  }}
+                >
+                  {w}
+                </span>
+              );
+            })}
           </div>
-        ) : null}
+          {card.attribution ? (
+            <div
+              style={{
+                marginTop: 46,
+                fontFamily: sansFont,
+                fontSize: 24,
+                fontWeight: 700,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+                color: COLORS.inkMuted,
+                opacity: attrProg,
+              }}
+            >
+              — {card.attribution}
+            </div>
+          ) : null}
+        </div>
+
+        <div style={{ height: 2, width: "100%", backgroundColor: COLORS.rule }} />
       </AbsoluteFill>
     </AbsoluteFill>
   );
@@ -713,32 +651,29 @@ export const QuoteScene: React.FC<{
 export const MediaScene: React.FC<{
   seg: Segment;
   durationInFrames: number;
-  bodyFont: string;
-}> = ({ seg, durationInFrames, bodyFont }) => {
+  sansFont: string;
+}> = ({ seg, durationInFrames, sansFont }) => {
   const frame = useCurrentFrame();
-  const opacity = useSceneFade(durationInFrames);
+  const { fps } = useVideoConfig();
+  const opacity = useSlideFade(durationInFrames);
   const srcPath = staticFile(`media/${seg.source || ""}`);
   const isVideo = /\.(mp4|mov|webm|mkv)$/i.test(seg.source || "");
 
-  const zoomFrom = seg.motion === "zoom_out" ? 1.09 : 1.0;
-  const zoomTo = seg.motion === "zoom_out" ? 1.01 : 1.08;
+  const zoomFrom = seg.motion === "zoom_out" ? 1.07 : 1.0;
+  const zoomTo = seg.motion === "zoom_out" ? 1.0 : 1.07;
   const scale = interpolate(frame, [0, durationInFrames], [zoomFrom, zoomTo], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
-  const panX =
-    seg.motion === "zoom_out"
-      ? interpolate(frame, [0, durationInFrames], [-10, 10])
-      : interpolate(frame, [0, durationInFrames], [10, -10]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000", opacity, overflow: "hidden" }}>
-      <AbsoluteFill style={{ transform: `scale(${scale}) translateX(${panX}px)` }}>
+      <AbsoluteFill style={{ transform: `scale(${scale})` }}>
         {isVideo ? (
           <OffthreadVideo
             src={srcPath}
             muted
-            startFrom={Math.round((seg.source_start || 0) * 30)}
+            startFrom={Math.round((seg.source_start || 0) * fps)}
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         ) : (
@@ -748,32 +683,39 @@ export const MediaScene: React.FC<{
           />
         )}
       </AbsoluteFill>
-      {/* Subtle cinema grade + bottom legibility scrim for CapCut-style pill caption */}
+      {/* Natural subtle bottom legibility scrim ONLY (keeps real photo color untouched!) */}
       <AbsoluteFill
         style={{
           background:
-            "linear-gradient(180deg, rgba(7,9,13,0.18) 0%, rgba(7,9,13,0.02) 45%, rgba(7,9,13,0.68) 100%)",
+            "linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0) 24%, rgba(0,0,0,0) 64%, rgba(0,0,0,0.62) 100%)",
         }}
       />
+      {/* Clean bare documentary slug — NO rounded SaaS pill box */}
       {seg.tag ? (
         <div
           style={{
             position: "absolute",
-            top: 48,
-            left: 56,
-            padding: "10px 20px",
-            borderRadius: 12,
-            backgroundColor: "rgba(9,12,18,0.68)",
-            backdropFilter: "blur(8px)",
-            border: "1px solid rgba(255,255,255,0.14)",
-            fontFamily: bodyFont,
-            fontSize: 22,
-            fontWeight: 600,
-            color: COLORS.textPrimary,
-            letterSpacing: "0.02em",
+            top: 52,
+            left: 60,
+            display: "flex",
+            alignItems: "center",
+            gap: 16,
+            paddingLeft: 18,
+            borderLeft: `5px solid ${COLORS.marker}`,
           }}
         >
-          {seg.tag}
+          <span
+            style={{
+              fontFamily: sansFont,
+              fontSize: 30,
+              fontWeight: 700,
+              letterSpacing: "0.02em",
+              color: COLORS.white,
+              textShadow: "0 2px 14px rgba(0,0,0,0.75)",
+            }}
+          >
+            {seg.tag}
+          </span>
         </div>
       ) : null}
     </AbsoluteFill>

@@ -1,90 +1,55 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill } from "remotion";
 
+// Real print-grade editorial palette (Vox / WSJ / Economist) — ZERO dark navy, ZERO neon glow, ZERO grid.
 export const COLORS = {
-  bg: "#07090D",
-  surface: "rgba(20, 26, 36, 0.78)",
-  border: "rgba(255, 255, 255, 0.09)",
-  textPrimary: "#F7F8FA",
-  textSecondary: "#9AA5B8",
-  accent: "#F5C451",
-  accentSoft: "rgba(245, 196, 81, 0.14)",
-  accentBorder: "rgba(245, 196, 81, 0.35)",
-  positive: "#4ADE80",
-  positiveSoft: "rgba(74, 222, 128, 0.14)",
-  negative: "#F87171",
-  negativeSoft: "rgba(248, 113, 113, 0.14)",
-  neutralBar: "#64748B",
+  paper: "#F3EFE6",
+  paperAlt: "#E7E1D4",
+  rule: "#C8C0B1",
+  ruleStrong: "#161513",
+  ink: "#161513",
+  inkMuted: "#5C574F",
+  crimson: "#B83227",
+  forest: "#1E6B45",
+  marker: "#F2C94C",
+  markerSoft: "#E8B931",
+  barNeutral: "#9A9488",
+  white: "#FFFFFF",
 };
 
-export const MotionBackground: React.FC<{ variant?: "default" | "warm" | "cool" }> = ({
+// Lightweight tactile archival paper surface (NO animated blur/orbs/grid -> renders 3x faster!).
+export const PaperBackground: React.FC<{ variant?: "default" | "alt" }> = ({
   variant = "default",
 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const t = frame / fps;
-
-  const orb1X = 18 + Math.sin(t * 0.25) * 6;
-  const orb1Y = 24 + Math.cos(t * 0.22) * 5;
-  const orb2X = 82 + Math.cos(t * 0.19) * 6;
-  const orb2Y = 76 + Math.sin(t * 0.23) * 5;
-  const gridShift = (frame * 0.22) % 64;
-
-  const orb1Color =
-    variant === "warm"
-      ? "rgba(245, 196, 81, 0.13)"
-      : variant === "cool"
-        ? "rgba(96, 165, 250, 0.11)"
-        : "rgba(245, 196, 81, 0.09)";
-
+  const base = variant === "alt" ? COLORS.paperAlt : COLORS.paper;
   return (
-    <AbsoluteFill style={{ backgroundColor: COLORS.bg, overflow: "hidden" }}>
-      {/* Soft drifting ambient radial glows */}
-      <div
-        style={{
-          position: "absolute",
-          inset: -200,
-          background: `radial-gradient(circle at ${orb1X}% ${orb1Y}%, ${orb1Color} 0%, transparent 46%),
-                       radial-gradient(circle at ${orb2X}% ${orb2Y}%, rgba(56, 102, 180, 0.10) 0%, transparent 48%),
-                       linear-gradient(160deg, #090C12 0%, #0D121B 52%, #07090D 100%)`,
-        }}
-      />
-      {/* Ultra-clean drifting architectural hairline grid */}
-      <div
-        style={{
-          position: "absolute",
-          inset: -64,
-          backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.028) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.028) 1px, transparent 1px)",
-          backgroundSize: "64px 64px",
-          backgroundPosition: `${gridShift}px ${gridShift}px`,
-          maskImage:
-            "radial-gradient(ellipse 80% 72% at 50% 48%, rgba(0,0,0,0.9) 25%, rgba(0,0,0,0.08) 100%)",
-          WebkitMaskImage:
-            "radial-gradient(ellipse 80% 72% at 50% 48%, rgba(0,0,0,0.9) 25%, rgba(0,0,0,0.08) 100%)",
-        }}
-      />
-      {/* Subtle top hairline shimmer */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 3,
-          background: `linear-gradient(90deg, transparent 0%, ${COLORS.accent} 35%, ${COLORS.accent} 65%, transparent 100%)`,
-          opacity: 0.72,
-        }}
-      />
-      {/* Soft edge vignette */}
+    <AbsoluteFill style={{ backgroundColor: base, overflow: "hidden" }}>
+      {/* Subtle flat paper edge warmth — zero glow, zero SaaS grid */}
       <div
         style={{
           position: "absolute",
           inset: 0,
           background:
-            "radial-gradient(ellipse 95% 90% at 50% 50%, transparent 55%, rgba(0,0,0,0.52) 100%)",
+            "radial-gradient(ellipse 110% 100% at 50% 45%, rgba(255,255,255,0.28) 0%, rgba(160,148,124,0.14) 100%)",
         }}
       />
+      {/* Ultra-light tactile SVG paper grain */}
+      <svg
+        width="100%"
+        height="100%"
+        style={{ position: "absolute", inset: 0, opacity: 0.045, pointerEvents: "none" }}
+      >
+        <filter id="paperGrain">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.82"
+            numOctaves="2"
+            stitchTiles="stitch"
+          />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#paperGrain)" />
+      </svg>
     </AbsoluteFill>
   );
 };

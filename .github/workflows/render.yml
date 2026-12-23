@@ -1,4 +1,4 @@
-name: Render Episode v2 (Remotion + Ambient Audio + Thumbnail + QA)
+name: Render Episode v3 (Warm Paper Editorial + Remotion + Ambient Audio + QA)
 
 on:
   workflow_dispatch:
@@ -43,7 +43,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       EPISODE: ${{ inputs.episode }}
@@ -97,10 +97,20 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Cache Remotion node_modules and browser
+        uses: actions/cache@v4
+        with:
+          path: |
+            remotion/node_modules
+            ~/.cache/remotion
+          key: remotion-${{ runner.os }}-${{ hashFiles('remotion/package.json') }}
+
       - name: Install Remotion packages and ensure Chromium
         working-directory: remotion
         run: |
-          npm install --no-audit --no-fund
+          if [ ! -d node_modules/remotion ]; then
+            npm install --no-audit --no-fund
+          fi
           npx remotion browser ensure
 
       - name: Download episode inputs, prepared state, and approved storyboard
@@ -114,7 +124,6 @@ jobs:
           if [ -f /tmp/dl/prepared-work.tar ]; then
             tar -xf /tmp/dl/prepared-work.tar -C "episodes/${EPISODE}/work"
           else
-            # Local-voice path: prepare WAV directly on runner from inputs/voiceover.*
             python "${SCRIPTS}/prepare_audio.py" --episode "episodes/${EPISODE}" --skip-trim
             gh release download "${{ steps.vars.outputs.tag }}" --pattern "tts_transcript.json" --dir "episodes/${EPISODE}/work" --clobber || true
             python "${SCRIPTS}/align_transcript.py" --episode "episodes/${EPISODE}"
@@ -134,7 +143,7 @@ jobs:
           cp -r "episodes/${EPISODE}/inputs/broll/." remotion/public/media/
           ls -lh remotion/public/media
 
-      - name: Render Remotion v2 motion graphics video (1080p 30fps)
+      - name: Render Remotion v3 Warm Paper Editorial video (1080p 30fps)
         id: remotion
         working-directory: remotion
         run: |
@@ -151,6 +160,7 @@ jobs:
             -i /tmp/video_remotion.mp4 \
             -i "episodes/${EPISODE}/work/audio_master.wav" \
             -map 0:v:0 -map 1:a:0 \
+            -vf "scale=in_range=auto:out_range=tv,format=yuv420p" -color_range tv \
             -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p \
             -c:a aac -b:a 192k -ar 48000 -ac 2 \
             -movflags +faststart -shortest \
