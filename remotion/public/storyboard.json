@@ -1,0 +1,18 @@
+{
+  "episode": "placeholder",
+  "title": "Placeholder",
+  "duration_sec": 3,
+  "segments": [
+    {
+      "id": "s01",
+      "start": 0,
+      "end": 3,
+      "type": "card",
+      "vo_text": "Placeholder",
+      "card": {
+        "template": "title",
+        "headline": "The Owner Equation"
+      }
+    }
+  ]
+}

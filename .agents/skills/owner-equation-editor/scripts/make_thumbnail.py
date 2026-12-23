@@ -110,6 +110,11 @@ def main() -> int:
     parser.add_argument("--kicker", default="", help="Optional tiny uppercase kicker pill.")
     parser.add_argument("--accent-word", default="", help="Word to highlight in brand gold (default: last word).")
     parser.add_argument("--frame-time", type=float, default=None, help="Exact timestamp (sec) to extract frame.")
+    parser.add_argument(
+        "--image",
+        default=None,
+        help="Optional clean caption-free image filename inside inputs/broll/ (preferred over video frame).",
+    )
     args = parser.parse_args()
 
     if not ensure_cmd("ffmpeg") or not ensure_cmd("ffprobe"):
@@ -121,16 +126,30 @@ def main() -> int:
     pal = brand["palette"]
     tw, th = int(t_cfg["width"]), int(t_cfg["height"])
 
-    video_path = ep_dir / "outputs" / "final.mp4"
-    if not video_path.is_file():
-        raise FileNotFoundError(f"Missing {video_path}. Run assemble_video.py first.")
-
-    frame_path = pick_best_frame(
-        video_path,
-        ep_dir / "work" / "thumb_candidates",
-        int(t_cfg.get("sample_count", 10)),
-        args.frame_time,
-    )
+    if args.image:
+        cand = ep_dir / "inputs" / "broll" / args.image
+        if not cand.is_file():
+            raise FileNotFoundError(f"Thumbnail source image not found: {cand}")
+        frame_path = cand
+    else:
+        # Prefer first clean still image in inputs/broll/ to avoid faint burned-in captions.
+        broll_dir = ep_dir / "inputs" / "broll"
+        stills = sorted(
+            p for p in broll_dir.iterdir()
+            if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
+        ) if broll_dir.is_dir() else []
+        if stills and args.frame_time is None:
+            frame_path = stills[-1]
+        else:
+            video_path = ep_dir / "outputs" / "final.mp4"
+            if not video_path.is_file():
+                raise FileNotFoundError(f"Missing {video_path}. Run assemble_video.py first.")
+            frame_path = pick_best_frame(
+                video_path,
+                ep_dir / "work" / "thumb_candidates",
+                int(t_cfg.get("sample_count", 10)),
+                args.frame_time,
+            )
     bg_rgb = hex_to_rgb(pal["bg"])
     accent_rgb = hex_to_rgb(pal["accent"])
     white_rgb = hex_to_rgb(pal["text_primary"])

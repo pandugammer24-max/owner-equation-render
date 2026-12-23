@@ -1,4 +1,4 @@
-name: Render Episode (Cards + FFmpeg + Thumbnail + QA)
+name: Render Episode v2 (Remotion + Ambient Audio + Thumbnail + QA)
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       release_tag:
-        description: "GitHub Release tag holding inputs.tar, prepared-work.tar, storyboard.json"
+        description: "GitHub Release tag (default: ep-<episode>)"
         required: false
         type: string
         default: ""
@@ -22,12 +22,12 @@ on:
         type: string
         default: ""
       thumb_accent_word:
-        description: "Optional word to highlight in gold (default: last word)"
+        description: "Optional word to highlight in gold"
         required: false
         type: string
         default: ""
-      thumb_frame_time:
-        description: "Optional exact timestamp (sec) for thumbnail frame"
+      thumb_image:
+        description: "Clean caption-free image filename in inputs/broll/"
         required: false
         type: string
         default: ""
@@ -51,7 +51,7 @@ jobs:
       THUMB_HEADLINE: ${{ inputs.thumb_headline }}
       THUMB_KICKER: ${{ inputs.thumb_kicker }}
       THUMB_ACCENT: ${{ inputs.thumb_accent_word }}
-      THUMB_FRAME_TIME: ${{ inputs.thumb_frame_time }}
+      THUMB_IMAGE: ${{ inputs.thumb_image }}
       SCRIPTS: .agents/skills/owner-equation-editor/scripts
 
     steps:
@@ -69,10 +69,15 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Using release tag: ${TAG}"
 
-      - name: Install FFmpeg and editorial fonts
+      - name: Install FFmpeg, fonts, and Chromium deps for Remotion
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core
+          sudo apt-get install -y -qq \
+            ffmpeg fonts-liberation fonts-dejavu-core fontconfig \
+            libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libxrandr2 \
+            libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 \
+            libatk-bridge2.0-0 libcups2
+          sudo apt-get install -y -qq libasound2t64 || sudo apt-get install -y -qq libasound2
           fc-cache -f >/dev/null 2>&1 || true
 
       - name: Set up Python 3.11
@@ -87,30 +92,70 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r .agents/skills/owner-equation-editor/requirements-render.txt
 
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Remotion packages and ensure Chromium
+        working-directory: remotion
+        run: |
+          npm install --no-audit --no-fund
+          npx remotion browser ensure
+
       - name: Download episode inputs, prepared state, and approved storyboard
         run: |
-          mkdir -p "episodes/${EPISODE}/inputs" "episodes/${EPISODE}/work/cards" "episodes/${EPISODE}/work/segments" "episodes/${EPISODE}/outputs" /tmp/dl
+          mkdir -p "episodes/${EPISODE}/inputs/broll" "episodes/${EPISODE}/work" "episodes/${EPISODE}/outputs" /tmp/dl
           gh release download "${{ steps.vars.outputs.tag }}" --pattern "inputs.tar" --dir /tmp/dl --clobber
-          gh release download "${{ steps.vars.outputs.tag }}" --pattern "prepared-work.tar" --dir /tmp/dl --clobber
+          gh release download "${{ steps.vars.outputs.tag }}" --pattern "prepared-work.tar" --dir /tmp/dl --clobber || true
           gh release download "${{ steps.vars.outputs.tag }}" --pattern "storyboard.json" --dir "episodes/${EPISODE}/work" --clobber
           gh release download "${{ steps.vars.outputs.tag }}" --pattern "packaging.md" --dir "episodes/${EPISODE}/outputs" --clobber || true
           tar -xf /tmp/dl/inputs.tar -C "episodes/${EPISODE}/inputs"
-          tar -xf /tmp/dl/prepared-work.tar -C "episodes/${EPISODE}/work"
-          ls -lh "episodes/${EPISODE}/work"
+          if [ -f /tmp/dl/prepared-work.tar ]; then
+            tar -xf /tmp/dl/prepared-work.tar -C "episodes/${EPISODE}/work"
+          else
+            # Local-voice path: prepare WAV directly on runner from inputs/voiceover.*
+            python "${SCRIPTS}/prepare_audio.py" --episode "episodes/${EPISODE}" --skip-trim
+            gh release download "${{ steps.vars.outputs.tag }}" --pattern "tts_transcript.json" --dir "episodes/${EPISODE}/work" --clobber || true
+            python "${SCRIPTS}/align_transcript.py" --episode "episodes/${EPISODE}"
+          fi
+          ls -lh "episodes/${EPISODE}/inputs/broll" "episodes/${EPISODE}/work"
 
       - name: Validate approved storyboard
         run: |
           python "${SCRIPTS}/validate_storyboard.py" --episode "episodes/${EPISODE}" --write-md
           cp "episodes/${EPISODE}/work/storyboard.md" "episodes/${EPISODE}/outputs/storyboard.md"
 
-      - name: Render dark editorial cards
-        run: python "${SCRIPTS}/render_cards.py" --episode "episodes/${EPISODE}"
+      - name: Stage Remotion public assets
+        run: |
+          mkdir -p remotion/public/media
+          cp "episodes/${EPISODE}/work/storyboard.json" remotion/public/storyboard.json
+          cp "episodes/${EPISODE}/work/transcript.json" remotion/public/transcript.json
+          cp -r "episodes/${EPISODE}/inputs/broll/." remotion/public/media/
+          ls -lh remotion/public/media
 
-      - name: Assemble 1080p 30fps MP4 with captions and -14 LUFS master
+      - name: Render Remotion v2 motion graphics video (1080p 30fps)
+        id: remotion
+        working-directory: remotion
+        run: |
+          npx remotion render src/index.ts OwnerEquation /tmp/video_remotion.mp4 \
+            --codec=h264 --crf=18 --pixel-format=yuv420p --concurrency=2
+
+      - name: Mix voiceover + dark-ambient cinematic music (-14 LUFS master)
+        run: python "${SCRIPTS}/master_audio.py" --episode "episodes/${EPISODE}"
+
+      - name: Mux Remotion video and mastered audio into outputs/final.mp4
         id: assemble
-        run: python "${SCRIPTS}/assemble_video.py" --episode "episodes/${EPISODE}"
+        run: |
+          ffmpeg -y \
+            -i /tmp/video_remotion.mp4 \
+            -i "episodes/${EPISODE}/work/audio_master.wav" \
+            -c:v copy -c:a aac -b:a 192k -ar 48000 -ac 2 \
+            -movflags +faststart -shortest \
+            "episodes/${EPISODE}/outputs/final.mp4"
+          ls -lh "episodes/${EPISODE}/outputs/final.mp4"
 
-      - name: Generate 1280x720 Pillow thumbnail
+      - name: Generate clean caption-free 1280x720 thumbnail
         run: |
           EXTRA=()
           if [ -n "$THUMB_KICKER" ]; then
@@ -119,16 +164,15 @@ jobs:
           if [ -n "$THUMB_ACCENT" ]; then
             EXTRA+=(--accent-word "$THUMB_ACCENT")
           fi
-          if [ -n "$THUMB_FRAME_TIME" ]; then
-            EXTRA+=(--frame-time "$THUMB_FRAME_TIME")
+          if [ -n "$THUMB_IMAGE" ]; then
+            EXTRA+=(--image "$THUMB_IMAGE")
           fi
           python "${SCRIPTS}/make_thumbnail.py" \
             --episode "episodes/${EPISODE}" \
             --headline "$THUMB_HEADLINE" \
             "${EXTRA[@]}"
 
-      - name: Run automated QA and extract spot-check frames
-        id: qa
+      - name: Run automated QA and extract 5 spot-check frames
         run: python "${SCRIPTS}/qa_check.py" --episode "episodes/${EPISODE}"
 
       - name: Upload rendered outputs artifact

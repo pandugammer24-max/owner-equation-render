@@ -1,8 +1,8 @@
 {
   "brand_name": "The Owner Equation",
   "language": "en",
-  "style_preset": "clean_minimalist_finance",
-  "execution_mode": "github_actions",
+  "style_preset": "remotion_cinema_fintech_v2",
+  "execution_mode": "github_actions_remotion",
   "github": {
     "repo": "pandugammer24-max/owner-equation-render",
     "visibility": "public",
@@ -19,9 +19,9 @@
   },
   "image_style": {
     "generator": "local_image_generator",
-    "preset": "sleek_3d_minimalist_conceptual",
+    "preset": "photorealistic_cinema_documentary",
     "aspect_ratio": "16:9",
-    "prompt_suffix": "sleek 3D minimalist conceptual render, dark matte smoked glass and brushed gold accents (#D4A853), deep charcoal studio background (#0B0D10), soft rim lighting, clean geometric finance and ownership metaphor, generous negative space, ultra crisp octanerender look, zero text, no letters, no numbers, no logos, no watermarks"
+    "prompt_suffix": "photorealistic cinematic documentary photograph, shot on Sony A7S III with 35mm cinema lens, shallow depth of field, moody natural lighting, authentic editorial film photography, NOT 3D render, NOT illustration, zero text, no letters, no numbers, no logos, no watermarks"
   },
   "video": {
     "width": 1920,
