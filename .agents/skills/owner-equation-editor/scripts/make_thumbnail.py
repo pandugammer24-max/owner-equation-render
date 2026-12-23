@@ -166,18 +166,20 @@ def main() -> int:
         top = max(0, (resized.height - th) // 2)
         base = resized.crop((left, top, left + tw, top + th)).convert("RGBA")
 
-    # Apply smooth dark editorial gradient scrim from left to right.
+    # Smooth zero-seam left-to-right dark gradient scrim (fades cleanly to alpha 0).
     scrim = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
     s_draw = ImageDraw.Draw(scrim)
     max_alpha = int(t_cfg.get("scrim_max_alpha", 238))
     for x in range(tw):
         t = x / max(1, tw - 1)
-        if t < 0.38:
+        if t <= 0.28:
             a = max_alpha
-        elif t < 0.85:
-            a = int(max_alpha * (1.0 - (t - 0.38) / 0.47) ** 1.25)
+        elif t <= 0.88:
+            p = (t - 0.28) / 0.60
+            # Smooth cosine ease-out to 0 with zero hard vertical seam.
+            a = int(max_alpha * (0.5 * (1.0 + math.cos(math.pi * p))))
         else:
-            a = int(max_alpha * 0.12)
+            a = 0
         s_draw.line([(x, 0), (x, th)], fill=(bg_rgb[0], bg_rgb[1], bg_rgb[2], max(0, min(255, a))))
 
     canvas = Image.alpha_composite(base, scrim)
